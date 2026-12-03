@@ -1,0 +1,20 @@
+# Images published by CI. The `newTag` values are bumped automatically by the
+# CI workflow (GitOps: CI never touches the cluster, it commits a new tag here).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: telemetry-gateway
+    newName: ghcr.io/your_gh_user/telemetry-gateway
+    newTag: latest
+  - name: sat-sim
+    newName: ghcr.io/your_gh_user/sat-sim
+    newTag: latest
+patches:
+  # Real multi-node ground pool on GKE: enforce spreading.
+  - target: { kind: Deployment, name: telemetry-gateway }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/topologySpreadConstraints/0/whenUnsatisfiable
+        value: DoNotSchedule

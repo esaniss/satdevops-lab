@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sat-sim
+  namespace: space-sim
+  labels: { app.kubernetes.io/name: sat-sim }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: sat-sim }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: sat-sim }
+    spec:
+      nodeSelector: { segment: cloud }
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: sim
+          image: sat-sim
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: GATEWAY_URL, value: "http://telemetry-gateway.ground-segment.svc:8080" }
+            - { name: SAT_COUNT, value: "6" }
+            - { name: INTERVAL_S, value: "2" }
+          ports:
+            - { name: metrics, containerPort: 9100 }
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 96Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sat-sim
+  namespace: space-sim
+  labels: { app.kubernetes.io/name: sat-sim }
+spec:
+  selector: { app.kubernetes.io/name: sat-sim }
+  ports:
+    - { name: metrics, port: 9100, targetPort: metrics }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: sat-sim
+  namespace: space-sim
+  annotations: { argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true }
+spec:
+  selector:
+    matchLabels: { app.kubernetes.io/name: sat-sim }
+  endpoints:
+    - { port: metrics, interval: 15s }
+---
+# Operator console: a toolbox pod in mission-ops used to send telecommands in exercise 03.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ops-console
+  namespace: mission-ops
+  labels: { app.kubernetes.io/name: ops-console }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: ops-console }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: ops-console }
+    spec:
+      nodeSelector: { segment: cloud }
+      containers:
+        - name: console
+          image: curlimages/curl:8.10.1
+          command: ["sleep", "infinity"]
+          resources:
+            requests: { cpu: 5m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 32Mi }

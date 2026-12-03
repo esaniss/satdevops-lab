@@ -1,0 +1,12 @@
+# Exercise 04 — cluster #1 of the hybrid mesh ("cloud" side). Pod CIDRs must not overlap.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: mesh-cloud
+networking:
+  disableDefaultCNI: true
+  kubeProxyMode: none
+  podSubnet: 10.20.0.0/16
+  serviceSubnet: 10.21.0.0/16
+nodes:
+  - role: control-plane
+  - role: worker

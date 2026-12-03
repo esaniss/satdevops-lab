@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ground-segment          # ground station software (runs on constrained "ground" nodes)
+  labels: { segment: ground }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: space-sim               # simulated spacecraft (stands in for the RF link)
+  labels: { segment: space }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mission-ops             # satellite operators: the only ones allowed to send telecommands
+  labels: { segment: cloud }

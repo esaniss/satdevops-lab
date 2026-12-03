@@ -1,0 +1,15 @@
+# App-of-apps: ArgoCD watches gitops/apps/ and creates every Application it finds.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/YOUR_GH_USER/satdevops-lab.git
+    targetRevision: main
+    path: gitops/apps
+  destination: { server: https://kubernetes.default.svc, namespace: argocd }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

@@ -1,0 +1,464 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-ground-segment
+  namespace: observability
+  labels: { grafana_dashboard: "1" }
+data:
+  ground-segment.json: |
+    {
+      "title": "Ground Segment \u2014 SatDevOps",
+      "uid": "ground-segment",
+      "schemaVersion": 39,
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "refresh": "10s",
+      "tags": [
+        "satdevops"
+      ],
+      "panels": [
+        {
+          "type": "stat",
+          "title": "SLO: frames processed (1h)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.99
+                  },
+                  {
+                    "color": "green",
+                    "value": 0.995
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "1 - gs:telemetry_error_ratio:rate1h"
+            }
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Satellites in view",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "count(time() - sat_last_seen_timestamp_seconds < 30)"
+            }
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Satellites in SAFE mode",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum(sat_safe_mode)"
+            }
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "p95 frame latency",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 0.5
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "gs:telemetry_latency_p95:5m"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Frames/s by status",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 4,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (status) (rate(gs_telemetry_frames_total[1m]))",
+              "legendFormat": "{{status}}",
+              "exemplar": true
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Frame latency p50/p95/p99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 4,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.5, sum by (le) (rate(gs_telemetry_frame_latency_seconds_bucket[5m])))",
+              "legendFormat": "p50",
+              "exemplar": true
+            },
+            {
+              "refId": "B",
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(gs_telemetry_frame_latency_seconds_bucket[5m])))",
+              "legendFormat": "p95",
+              "exemplar": true
+            },
+            {
+              "refId": "C",
+              "expr": "histogram_quantile(0.99, sum by (le) (rate(gs_telemetry_frame_latency_seconds_bucket[5m])))",
+              "legendFormat": "p99",
+              "exemplar": true
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Battery voltage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 12,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "volt"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sat_battery_volts",
+              "legendFormat": "{{sat_id}}",
+              "exemplar": true
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Platform temperature",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 12,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "celsius"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sat_temperature_celsius",
+              "legendFormat": "{{sat_id}}",
+              "exemplar": true
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Link frame loss (seq gaps/s)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 20,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (sat_id) (rate(gs_telemetry_seq_gaps_total[5m]))",
+              "legendFormat": "{{sat_id}}",
+              "exemplar": true
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Telecommands",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 20,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (result) (increase(gs_commands_total[5m]))",
+              "legendFormat": "{{result}}",
+              "exemplar": true
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Gateway memory vs limit",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 28,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"ground-segment\",container=\"gateway\"})",
+              "legendFormat": "{{pod}}",
+              "exemplar": true
+            },
+            {
+              "refId": "B",
+              "expr": "max(kube_pod_container_resource_limits{namespace=\"ground-segment\",container=\"gateway\",resource=\"memory\"})",
+              "legendFormat": "limit",
+              "exemplar": true
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Gateway CPU throttling",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 28,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (pod) (rate(container_cpu_cfs_throttled_periods_total{namespace=\"ground-segment\",container=\"gateway\"}[5m])) / sum by (pod) (rate(container_cpu_cfs_periods_total{namespace=\"ground-segment\",container=\"gateway\"}[5m]))",
+              "legendFormat": "{{pod}}",
+              "exemplar": true
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Hubble: dropped flows by reason",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 36,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (reason) (rate(hubble_drop_total[5m]))",
+              "legendFormat": "{{reason}}",
+              "exemplar": true
+            }
+          ]
+        },
+        {
+          "type": "logs",
+          "title": "Gateway warnings & errors",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 36,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "{namespace=\"ground-segment\", level=~\"WARN|ERROR\"}"
+            }
+          ]
+        }
+      ]
+    }

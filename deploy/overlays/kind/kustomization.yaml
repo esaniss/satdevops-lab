@@ -1,0 +1,12 @@
+# Local images built with `make images` and loaded with `make kind-load`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: telemetry-gateway
+    newName: satdevops/telemetry-gateway
+    newTag: dev
+  - name: sat-sim
+    newName: satdevops/sat-sim
+    newTag: dev

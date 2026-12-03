@@ -1,0 +1,16 @@
+# Exercise 03: move this file to gitops/apps/ (git mv + push) to enforce zero-trust via GitOps.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: network-policies
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "2" }
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/YOUR_GH_USER/satdevops-lab.git
+    targetRevision: main
+    path: deploy/policies/cilium     # deploy/policies/k8s on GKE Dataplane V2
+  destination: { server: https://kubernetes.default.svc }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

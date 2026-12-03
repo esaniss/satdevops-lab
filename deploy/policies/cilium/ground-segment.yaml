@@ -1,0 +1,79 @@
+# Exercise 03 — zero-trust for the ground segment with Cilium (L3/L4 + L7 HTTP).
+# - spacecraft (space-sim) may only POST telemetry
+# - operators (mission-ops) may read state and POST commands
+# - Prometheus may scrape /metrics
+# - everything else is denied (and visible in Hubble as DROPPED)
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: telemetry-gateway-ingress
+  namespace: ground-segment
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: telemetry-gateway }
+  ingress:
+    - fromEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: space-sim, app.kubernetes.io/name: sat-sim }
+      toPorts:
+        - ports: [{ port: "8080", protocol: TCP }]
+          rules:
+            http:
+              - { method: POST, path: "/v1/telemetry" }
+    - fromEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: mission-ops }
+      toPorts:
+        - ports: [{ port: "8080", protocol: TCP }]
+          rules:
+            http:
+              - { method: GET, path: "/v1/satellites" }
+              - { method: POST, path: "/v1/commands" }
+    - fromEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: observability }
+      toPorts:
+        - ports: [{ port: "8080", protocol: TCP }]
+          rules:
+            http:
+              - { method: GET, path: "/metrics" }
+    - fromEntities: [host]   # kubelet probes
+---
+# Egress: the gateway may only talk to DNS and the OTLP collector. No internet.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: telemetry-gateway-egress
+  namespace: ground-segment
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: telemetry-gateway }
+  egress:
+    - toEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns }
+      toPorts:
+        - ports: [{ port: "53", protocol: ANY }]
+          rules:
+            dns: [{ matchPattern: "*" }]
+    - toEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: observability, app.kubernetes.io/name: alloy }
+      toPorts:
+        - ports: [{ port: "4318", protocol: TCP }]
+---
+# The simulator may only reach the gateway (+DNS). Try `curl https://example.com` from it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sat-sim-egress
+  namespace: space-sim
+spec:
+  endpointSelector:
+    matchLabels: { app.kubernetes.io/name: sat-sim }
+  egress:
+    - toEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns }
+      toPorts:
+        - ports: [{ port: "53", protocol: ANY }]
+          rules:
+            dns: [{ matchPattern: "*" }]
+    - toEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: ground-segment, app.kubernetes.io/name: telemetry-gateway }
+      toPorts:
+        - ports: [{ port: "8080", protocol: TCP }]

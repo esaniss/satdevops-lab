@@ -1,0 +1,61 @@
+# SLO: 99.5% of telemetry frames that reach the gateway are processed (no 5xx).
+# Invalid frames (4xx = noisy RF link) are NOT counted against the SLO: that's the
+# satellite/link, not our service. Debate this in the postmortem!
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ground-segment-slo
+  namespace: ground-segment
+  annotations: { argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true }
+spec:
+  groups:
+    - name: ground-segment.recording
+      rules:
+        - record: gs:telemetry_error_ratio:rate5m
+          expr: sum(rate(gs_telemetry_frames_total{status="error"}[5m])) / clamp_min(sum(rate(gs_telemetry_frames_total[5m])), 1e-9)
+        - record: gs:telemetry_error_ratio:rate1h
+          expr: sum(rate(gs_telemetry_frames_total{status="error"}[1h])) / clamp_min(sum(rate(gs_telemetry_frames_total[1h])), 1e-9)
+        - record: gs:telemetry_latency_p95:5m
+          expr: histogram_quantile(0.95, sum by (le) (rate(gs_telemetry_frame_latency_seconds_bucket[5m])))
+    - name: ground-segment.alerts
+      rules:
+        - alert: TelemetryErrorBudgetFastBurn
+          # multi-window, multi-burn-rate (Google SRE workbook): 14.4x budget on 1h AND 5m
+          expr: gs:telemetry_error_ratio:rate1h > (14.4 * 0.005) and gs:telemetry_error_ratio:rate5m > (14.4 * 0.005)
+          for: 2m
+          labels: { severity: page }
+          annotations:
+            summary: Telemetry gateway is burning the error budget fast
+            runbook: exercises/06-incident-rca.md
+        - alert: SatelliteTelemetryStale
+          expr: time() - sat_last_seen_timestamp_seconds > 60
+          for: 1m
+          labels: { severity: page }
+          annotations:
+            summary: "No telemetry from {{ $labels.sat_id }} for over 60s"
+        - alert: SatelliteInSafeMode
+          expr: max by (sat_id) (sat_safe_mode) == 1
+          for: 5m
+          labels: { severity: ticket }
+          annotations:
+            summary: "{{ $labels.sat_id }} has been in SAFE mode for 5 minutes"
+        - alert: TelemetryLatencyHigh
+          expr: gs:telemetry_latency_p95:5m > 1
+          for: 5m
+          labels: { severity: ticket }
+          annotations:
+            summary: "p95 frame latency is {{ $value | humanizeDuration }}"
+        - alert: LinkFrameLoss
+          expr: sum by (sat_id) (rate(gs_telemetry_seq_gaps_total[10m])) > 0.05
+          for: 5m
+          labels: { severity: ticket }
+          annotations:
+            summary: "Frames lost on the link for {{ $labels.sat_id }}"
+        - alert: GatewayMemoryWillOOM
+          expr: |
+            predict_linear(container_memory_working_set_bytes{namespace="ground-segment",container="gateway"}[15m], 1800)
+              > on(pod) group_left max by (pod) (kube_pod_container_resource_limits{namespace="ground-segment",container="gateway",resource="memory"})
+          for: 5m
+          labels: { severity: ticket }
+          annotations:
+            summary: "{{ $labels.pod }} will hit its memory limit within 30 min"

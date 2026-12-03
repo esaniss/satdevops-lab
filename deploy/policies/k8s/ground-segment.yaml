@@ -1,0 +1,26 @@
+# Portable L3/L4 equivalent (GKE Dataplane V2 enforces standard NetworkPolicy;
+# Cilium CRDs and L7 rules are not exposed there). Compare with ../cilium/.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny, namespace: ground-segment }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: telemetry-gateway, namespace: ground-segment }
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: telemetry-gateway } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: space-sim } }
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: mission-ops } }
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: observability } }
+      ports: [{ port: 8080, protocol: TCP }]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: observability } } }]
+      ports: [{ port: 4318, protocol: TCP }]

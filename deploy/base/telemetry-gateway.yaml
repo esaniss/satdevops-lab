@@ -1,0 +1,97 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telemetry-gateway
+  namespace: ground-segment
+  labels: { app.kubernetes.io/name: telemetry-gateway, app.kubernetes.io/part-of: ground-segment }
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: { app.kubernetes.io/name: telemetry-gateway }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: telemetry-gateway, app.kubernetes.io/part-of: ground-segment }
+    spec:
+      priorityClassName: ground-critical
+      terminationGracePeriodSeconds: 30
+      nodeSelector: { segment: ground }
+      tolerations:
+        - { key: segment, operator: Equal, value: ground, effect: NoSchedule }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway   # only one ground node in kind; DoNotSchedule on GKE
+          labelSelector: { matchLabels: { app.kubernetes.io/name: telemetry-gateway } }
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: gateway
+          image: telemetry-gateway            # rewritten by kustomize overlays
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: OTEL_SERVICE_NAME, value: telemetry-gateway }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://alloy.observability.svc:4318" }
+          resources:
+            requests: { cpu: 50m, memory: 48Mi }
+            limits: { cpu: 300m, memory: 128Mi }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: telemetry-gateway
+  namespace: ground-segment
+  labels: { app.kubernetes.io/name: telemetry-gateway }
+spec:
+  selector: { app.kubernetes.io/name: telemetry-gateway }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: telemetry-gateway, namespace: ground-segment }
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: telemetry-gateway }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: telemetry-gateway, namespace: ground-segment }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: telemetry-gateway }
+  minReplicas: 2
+  maxReplicas: 4          # bounded by the ground ResourceQuota anyway
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+  behavior:
+    scaleDown: { stabilizationWindowSeconds: 120 }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: telemetry-gateway
+  namespace: ground-segment
+  annotations: { argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true }
+spec:
+  selector:
+    matchLabels: { app.kubernetes.io/name: telemetry-gateway }
+  endpoints:
+    - { port: http, path: /metrics, interval: 15s }
