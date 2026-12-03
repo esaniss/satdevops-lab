@@ -13,6 +13,4 @@ nodes:
   - role: worker
     labels: { segment: cloud }
   - role: worker
-    labels: { segment: cloud }
-  - role: worker
     labels: { segment: ground }   # tainted by scripts/bootstrap.sh
