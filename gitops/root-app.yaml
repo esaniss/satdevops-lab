@@ -7,7 +7,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/YOUR_GH_USER/satdevops-lab.git
+    repoURL: https://github.com/esaniss/satdevops-lab.git
     targetRevision: main
     path: gitops/apps
   destination: { server: https://kubernetes.default.svc, namespace: argocd }

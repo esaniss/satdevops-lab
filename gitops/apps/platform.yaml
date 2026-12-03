@@ -15,7 +15,7 @@ spec:
       targetRevision: "*"
       helm:
         valueFiles: [$values/platform/kube-prometheus-stack/values.yaml]
-    - repoURL: https://github.com/YOUR_GH_USER/satdevops-lab.git
+    - repoURL: https://github.com/esaniss/satdevops-lab.git
       targetRevision: main
       ref: values
   destination: { server: https://kubernetes.default.svc, namespace: observability }
@@ -37,7 +37,7 @@ spec:
       targetRevision: "*"
       helm:
         valueFiles: [$values/platform/loki/values.yaml]
-    - repoURL: https://github.com/YOUR_GH_USER/satdevops-lab.git
+    - repoURL: https://github.com/esaniss/satdevops-lab.git
       targetRevision: main
       ref: values
   destination: { server: https://kubernetes.default.svc, namespace: observability }
@@ -59,7 +59,7 @@ spec:
       targetRevision: "*"
       helm:
         valueFiles: [$values/platform/tempo/values.yaml]
-    - repoURL: https://github.com/YOUR_GH_USER/satdevops-lab.git
+    - repoURL: https://github.com/esaniss/satdevops-lab.git
       targetRevision: main
       ref: values
   destination: { server: https://kubernetes.default.svc, namespace: observability }
@@ -81,7 +81,7 @@ spec:
       targetRevision: "*"
       helm:
         valueFiles: [$values/platform/alloy/values.yaml]
-    - repoURL: https://github.com/YOUR_GH_USER/satdevops-lab.git
+    - repoURL: https://github.com/esaniss/satdevops-lab.git
       targetRevision: main
       ref: values
   destination: { server: https://kubernetes.default.svc, namespace: observability }
@@ -98,7 +98,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/YOUR_GH_USER/satdevops-lab.git
+    repoURL: https://github.com/esaniss/satdevops-lab.git
     targetRevision: main
     path: platform/dashboards
   destination: { server: https://kubernetes.default.svc, namespace: observability }

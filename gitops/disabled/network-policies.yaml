@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/YOUR_GH_USER/satdevops-lab.git
+    repoURL: https://github.com/esaniss/satdevops-lab.git
     targetRevision: main
     path: deploy/policies/cilium     # deploy/policies/k8s on GKE Dataplane V2
   destination: { server: https://kubernetes.default.svc }
