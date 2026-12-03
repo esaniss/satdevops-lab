@@ -1,0 +1,22 @@
+# metrics-server provides the metrics.k8s.io API (CPU/memory per pod) used by
+# the HPA and `kubectl top`. GKE ships it by default; kind does not.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metrics-server
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+spec:
+  project: default
+  source:
+    repoURL: https://kubernetes-sigs.github.io/metrics-server/
+    chart: metrics-server
+    targetRevision: "*"          # pin it (exercise 01)
+    helm:
+      valuesObject:
+        args:
+          # kind kubelets use self-signed certificates. Lab only: never on a real cluster.
+          - --kubelet-insecure-tls
+  destination: { server: https://kubernetes.default.svc, namespace: kube-system }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
