@@ -12,9 +12,9 @@ spec:
     - name: ground-segment.recording
       rules:
         - record: gs:telemetry_error_ratio:rate5m
-          expr: sum(rate(gs_telemetry_frames_total{status="error"}[5m])) / clamp_min(sum(rate(gs_telemetry_frames_total[5m])), 1e-9)
+          expr: (sum(rate(gs_telemetry_frames_total{status="error"}[5m])) or vector(0)) / clamp_min(sum(rate(gs_telemetry_frames_total[5m])), 1e-9)
         - record: gs:telemetry_error_ratio:rate1h
-          expr: sum(rate(gs_telemetry_frames_total{status="error"}[1h])) / clamp_min(sum(rate(gs_telemetry_frames_total[1h])), 1e-9)
+          expr: (sum(rate(gs_telemetry_frames_total{status="error"}[1h])) or vector(0)) / clamp_min(sum(rate(gs_telemetry_frames_total[1h])), 1e-9)
         - record: gs:telemetry_latency_p95:5m
           expr: histogram_quantile(0.95, sum by (le) (rate(gs_telemetry_frame_latency_seconds_bucket[5m])))
     - name: ground-segment.alerts
@@ -28,7 +28,7 @@ spec:
             summary: Telemetry gateway is burning the error budget fast
             runbook: exercises/06-incident-rca.md
         - alert: SatelliteTelemetryStale
-          expr: time() - sat_last_seen_timestamp_seconds > 60
+          expr: time() - max by (sat_id) (sat_last_seen_timestamp_seconds) > 60
           for: 1m
           labels: { severity: page }
           annotations:
