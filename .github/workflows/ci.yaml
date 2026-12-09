@@ -101,7 +101,7 @@ jobs:
           path: sbom-${{ matrix.app }}.json
 
       - if: github.event_name == 'push'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       # --- Alternative: push to GCP Artifact Registry, keyless ---
       # - uses: google-github-actions/auth@v2
