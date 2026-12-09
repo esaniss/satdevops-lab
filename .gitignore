@@ -5,3 +5,4 @@ terraform.tfvars
 __pycache__/
 *.pyc
 sbom-*.json
+.venv/
