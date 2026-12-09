@@ -9,7 +9,7 @@
    cilium status --wait
    kubectl -n kube-system exec ds/cilium -- cilium-dbg status | grep KubeProxyReplacement
    kubectl get nodes -L segment
-   kubectl describe node satdevops-worker3 | grep Taints
+   kubectl describe node satdevops-worker2 | grep Taints
    ```
 3. In ArgoCD, wait until every app is **Synced / Healthy**. Note the order the waves ran in.
 4. Check that telemetry is flowing:

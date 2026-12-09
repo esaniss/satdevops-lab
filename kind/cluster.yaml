@@ -10,7 +10,10 @@ networking:
   serviceSubnet: 10.11.0.0/16
 nodes:
   - role: control-plane
+    image: kindest/node:v1.37.0
   - role: worker
+    image: kindest/node:v1.37.0
     labels: { segment: cloud }
   - role: worker
+    image: kindest/node:v1.37.0
     labels: { segment: ground }   # tainted by scripts/bootstrap.sh
