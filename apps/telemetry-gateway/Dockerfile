@@ -1,5 +1,5 @@
 # Multi-stage build -> static binary on distroless, non-root.
-FROM golang:1.23 AS build
+FROM golang:1.27 AS build
 WORKDIR /src
 # 1) deps first: this layer is cached until go.mod/go.sum change
 COPY go.mod go.sum ./
