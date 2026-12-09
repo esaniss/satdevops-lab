@@ -21,7 +21,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from prometheus_client import Counter, start_http_server
 
@@ -53,7 +53,7 @@ class Satellite:
         return {
             "sat_id": self.sat_id,
             "seq": self.seq,
-            "ts": datetime.now(timezone.utc).isoformat(),
+            "ts": datetime.now(UTC).isoformat(),
             "battery_v": round(self.battery, 3),
             "temp_c": round(temp, 2),
             "mode": mode,
