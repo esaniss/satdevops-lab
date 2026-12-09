@@ -82,7 +82,7 @@ def send(url: str, sat: Satellite, malformed_rate: float, skip_rate: float) -> N
             frames_sent.labels(sat.sat_id, str(resp.status)).inc()
     except urllib.error.HTTPError as e:
         frames_sent.labels(sat.sat_id, str(e.code)).inc()
-    except Exception as e:  # network error, timeout, DNS, policy drop...
+    except OSError as e:  # network error, timeout, DNS, policy drop
         frames_sent.labels(sat.sat_id, "conn_error").inc()
         log.warning("send failed sat_id=%s err=%s", sat.sat_id, e)
 
