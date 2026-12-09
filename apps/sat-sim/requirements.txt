@@ -1,1 +1,1 @@
-prometheus_client>=0.20,<1
+prometheus_client>=0.26.0,<1
