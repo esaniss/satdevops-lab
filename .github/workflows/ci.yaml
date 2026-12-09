@@ -28,7 +28,7 @@ jobs:
     defaults: { run: { working-directory: apps/sat-sim } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt ruff==0.17.6 && ruff check . && python -m unittest -v
 
