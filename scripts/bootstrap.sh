@@ -28,7 +28,7 @@ helm repo add cilium https://helm.cilium.io --force-update
 helm repo add argo https://argoproj.github.io/argo-helm --force-update
 helm repo update
 # First install pulls several hundred MB of images on EACH node: allow 15 min.
-helm upgrade --install cilium cilium/cilium -n kube-system -f platform/cilium/values.yaml \
+helm upgrade --install cilium cilium/cilium --version 1.20.5 -n kube-system -f platform/cilium/values.yaml \
   --wait --timeout 15m
 kubectl -n kube-system get pods -l app.kubernetes.io/part-of=cilium -o wide
 kubectl wait --for=condition=Ready nodes --all --timeout=300s
@@ -38,7 +38,7 @@ echo ">> 4/6 build & load app images"
 make images kind-load
 
 echo ">> 5/6 ArgoCD"
-helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace \
+helm upgrade --install argocd argo/argo-cd --version 10.20.4 -n argocd --create-namespace \
   --set configs.params."server\.insecure"=true --wait --timeout 10m
 
 echo ">> 6/6 point GitOps at your fork and apply the root app"

@@ -12,7 +12,7 @@ spec:
   sources:
     - repoURL: https://prometheus-community.github.io/helm-charts
       chart: kube-prometheus-stack
-      targetRevision: "*"
+      targetRevision: 94.6.0
       helm:
         valueFiles: [$values/platform/kube-prometheus-stack/values.yaml]
     - repoURL: https://github.com/esaniss/satdevops-lab.git
@@ -34,7 +34,7 @@ spec:
   sources:
     - repoURL: https://grafana.github.io/helm-charts
       chart: loki
-      targetRevision: "*"
+      targetRevision: 7.7.0
       helm:
         valueFiles: [$values/platform/loki/values.yaml]
     - repoURL: https://github.com/esaniss/satdevops-lab.git
@@ -56,7 +56,7 @@ spec:
   sources:
     - repoURL: https://grafana.github.io/helm-charts
       chart: tempo
-      targetRevision: "*"
+      targetRevision: 1.24.4
       helm:
         valueFiles: [$values/platform/tempo/values.yaml]
     - repoURL: https://github.com/esaniss/satdevops-lab.git
@@ -78,7 +78,7 @@ spec:
   sources:
     - repoURL: https://grafana.github.io/helm-charts
       chart: alloy
-      targetRevision: "*"
+      targetRevision: 1.16.0
       helm:
         valueFiles: [$values/platform/alloy/values.yaml]
     - repoURL: https://github.com/esaniss/satdevops-lab.git
