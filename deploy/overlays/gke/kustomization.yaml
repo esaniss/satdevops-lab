@@ -7,10 +7,10 @@ resources:
 images:
 - name: sat-sim
   newName: ghcr.io/esaniss/sat-sim
-  newTag: 6c0fa1687f07bd3aa805b1ca387397ce50343369
+  newTag: 3aedd1c8e25b17880be8ae4a0e389de54d112258
 - name: telemetry-gateway
   newName: ghcr.io/esaniss/telemetry-gateway
-  newTag: 6c0fa1687f07bd3aa805b1ca387397ce50343369
+  newTag: 3aedd1c8e25b17880be8ae4a0e389de54d112258
   # Real multi-node ground pool on GKE: enforce spreading.
 patches:
 - patch: |-
