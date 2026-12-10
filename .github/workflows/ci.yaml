@@ -38,6 +38,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: kustomize build + kubeconform
         run: |
+          set -o pipefail
           curl -sL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
           for o in kind gke; do
             kubectl kustomize deploy/overlays/$o | ./kubeconform -strict -summary -ignore-missing-schemas \
