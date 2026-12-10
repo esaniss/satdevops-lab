@@ -64,5 +64,5 @@ spec:
           for: 1m
           labels: { severity: page }
           annotations:
-            summary: No telemetry-gateway replica is available: telemetry is not being received
+            summary: "No telemetry-gateway replica is available: telemetry is not being received"
             runbook: "Check the deployment replicas (scaled to 0? HPA ScalingDisabled?) and pod events"
