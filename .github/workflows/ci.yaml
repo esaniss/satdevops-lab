@@ -96,7 +96,7 @@ jobs:
           image-ref: ${{ env.REGISTRY }}/${{ matrix.app }}:${{ github.sha }}
           format: cyclonedx
           output: sbom-${{ matrix.app }}.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sbom-${{ matrix.app }}
           path: sbom-${{ matrix.app }}.json
